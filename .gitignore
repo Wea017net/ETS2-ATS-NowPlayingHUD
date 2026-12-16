@@ -1,0 +1,30 @@
+# Build output
+dist/
+build/
+[Bb]in/
+[Oo]bj/
+*.exe
+*.dll
+*.pdb
+*.scs
+
+# Local research notes and captures
+research/
+
+# Logs and test captures
+*.log
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
