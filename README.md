@@ -292,3 +292,12 @@ It creates a texture the way the game does and saves what the plugin wrote into 
 - With the game closed, choose "ETS2: …" / "ATS: …" → "Uninstall" in the tray menu.
   This removes the plugin, its log and the mod. Other plugins and mods are not touched.
 - Turn off "Start with Windows" in the tray menu, then quit the app.
+
+## Contributing
+
+Bug reports, suggestions, translation fixes and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+This project is released under the [MIT License](LICENSE).
+The licenses of the third-party software it includes are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
