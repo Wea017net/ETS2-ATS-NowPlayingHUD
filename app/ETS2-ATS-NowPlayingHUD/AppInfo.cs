@@ -9,6 +9,7 @@ internal static class AppInfo
     /// <summary>File-system / registry name (exe, %APPDATA% folder, autostart entry).</summary>
     public const string Id = "ETS2-ATS-NowPlayingHUD";
     public const string Author = "Wea017net";
+    public const string GitHubUrl = "https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD";
 
     public static string Version
     {
