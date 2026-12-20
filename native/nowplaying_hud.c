@@ -29,7 +29,7 @@
 #include <string.h>
 #include "nph_shared.h"
 
-#define NPH_PLUGIN_VERSION "0.1.0"
+#define NPH_PLUGIN_VERSION "1.0.0"
 
 _Static_assert(sizeof(NphHeader) == NPH_HEADER_BYTES, "NphHeader size");
 
