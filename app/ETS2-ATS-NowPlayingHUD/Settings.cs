@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Win32;
 
 namespace NowPlayingHud;
@@ -11,8 +12,18 @@ public sealed class Settings
     /// <summary>Vertical text offset in HUD units (+ = down), per font ("" = the game font).</summary>
     public Dictionary<string, double> TextOffsets { get; set; } = new();
     public string? Language { get; set; }            // tray menu language (game locale code, e.g. "ja_jp"); null: automatic
-    public bool ShowAlbum { get; set; } = true;
+    public bool ShowAlbum { get; set; }              // third line: the album name instead of the playback position
+    /// <summary>How covers that are not square are shown: "fit", "compact", "crop" or "stretch" (text, so a typo in the file does not lose the other settings).</summary>
+    public string CoverMode { get; set; } = "fit";
+    [JsonIgnore]
+    public CoverMode Cover
+    {
+        get => Enum.TryParse<CoverMode>(CoverMode, true, out var m) && Enum.IsDefined(m) ? m : NowPlayingHud.CoverMode.Fit;
+        set => CoverMode = value.ToString().ToLowerInvariant();
+    }
     public bool ShowWhenPaused { get; set; } = true;
+    public bool ShowPlayState { get; set; } = true;  // the animation while playing / the pause mark
+    public string? PreferredApp { get; set; }        // app id in the Windows media display, e.g. "Chrome"; null: automatic (the playing one)
     public int Fps { get; set; } = 48;            // the radio animation runs at 48 fps
     public int BackgroundAlpha { get; set; } = -1;    // -1: follow the game (g_adviser_alpha), 0..255: fixed
     public string? GamePath { get; set; }            // auto-detected from Steam when empty
@@ -47,7 +58,7 @@ public sealed class Settings
         TextOffsets = d;
     }
 
-    internal const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunName = AppInfo.Id;
 
     /// <summary>

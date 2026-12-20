@@ -10,6 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>ETS2-ATS-NowPlayingHUD</AssemblyName>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>ETS2/ATS NowPlayingHUD</Product>
     <Authors>Wea017net</Authors>
     <RootNamespace>NowPlayingHud</RootNamespace>
@@ -18,6 +19,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- tray and window icon -->
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <!-- cover box picture for media without a cover -->
+    <EmbeddedResource Include="Assets\no_cover.png" LogicalName="no_cover.png" />
+    <!-- the mod's picture in the game's Mod Manager: must be a 276 x 162 JPG -->
+    <EmbeddedResource Include="Assets\mod_icon.jpg" LogicalName="mod_icon.jpg" />
     <!-- the in-game plugin, installed from the tray menu (build.ps1 builds it before the app) -->
     <EmbeddedResource Include="..\..\dist\plugin\ETS2-ATS-NowPlayingHUD.dll" LogicalName="plugin.dll"
                       Condition="Exists('..\..\dist\plugin\ETS2-ATS-NowPlayingHUD.dll')" />

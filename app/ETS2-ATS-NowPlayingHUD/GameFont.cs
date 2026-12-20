@@ -9,7 +9,7 @@ namespace NowPlayingHud;
 /// The game's own UI font (/font/normal.font, an MSDF atlas font), rendered on the CPU so the
 /// widget text looks exactly like the radio widget's. The atlas pages are extracted once from
 /// base.scs (GDeflate, via the game's dstorage.dll) and cached as 1024x1024 PNG tiles in
-/// %LOCALAPPDATA%\ATSNowPlaying\font.
+/// %LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\font.
 /// </summary>
 public sealed class GameFont
 {

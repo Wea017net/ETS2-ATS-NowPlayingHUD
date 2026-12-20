@@ -1,0 +1,36 @@
+name: "Feature request / 機能の要望"
+description: "Suggest a new feature or an improvement / 新しい機能や改善を提案する"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Japanese. / 英語でも日本語でも書けます。
+
+  - type: textarea
+    id: request
+    attributes:
+      label: "What you would like / 欲しい機能・改善してほしいこと"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reason
+    attributes:
+      label: "Why you need it / 必要な理由"
+      description: "Tell us when you would use it or what is inconvenient now. / 使いたい場面や、今困っていることを書いてください。"
+
+  - type: dropdown
+    id: game
+    attributes:
+      label: "Game / ゲーム"
+      multiple: true
+      options:
+        - "Euro Truck Simulator 2"
+        - "American Truck Simulator"
+        - "Not related to a game / ゲームに関係しない"
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: "Screenshots and other information / スクリーンショット・その他の情報"

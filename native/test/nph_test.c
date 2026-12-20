@@ -38,21 +38,6 @@ static void write_bmp(const char *path, const uint8_t *px, UINT w, UINT h, UINT 
     fclose(f);
 }
 
-static HMODULE g_plug;
-static void dump_vt(const char *when, void *ctx)
-{
-    void **vt = *(void ***)ctx;
-    MEMORY_BASIC_INFORMATION mi; VirtualQuery(g_plug, &mi, sizeof mi);
-    int slots[] = { 8, 14, 15, 46, 47, 48 };
-    printf("[%s] ctx vtbl %p:", when, (void *)vt);
-    for (int i = 0; i < 6; i++) {
-        HMODULE owner = NULL;
-        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)vt[slots[i]], &owner);
-        printf(" %d=%s", slots[i], owner == g_plug ? "HOOK" : "orig");
-    }
-    printf("\n");
-}
-
 int main(int argc, char **argv)
 {
     if (argc < 4) { printf("usage: nph_test <plugin.dll> <seconds> <out.bmp> [w h] [srgb|rgba]\n"); return 1; }
@@ -83,8 +68,6 @@ int main(int argc, char **argv)
     standalone();
 
     IDXGISwapChain_Present(sc, 0, 0); /* the plugin finds the game's device here */
-    g_plug = m;
-    dump_vt("after first Present", ctx);
 
     /* placeholder: dark blue with the tag in the first pixels (BGRA order as in the .dds) */
     uint8_t *px = malloc((size_t)W * H * 4);
@@ -134,7 +117,6 @@ int main(int argc, char **argv)
             ID3D11Texture2D_Release(st);
         }
     }
-    dump_vt("after upload", ctx);
     if (FAILED(hr)) { printf("FAIL: CreateTexture2D 0x%08lx\n", (unsigned long)hr); return 1; }
     D3D11_TEXTURE2D_DESC got;
     ID3D11Texture2D_GetDesc(tex, &got);

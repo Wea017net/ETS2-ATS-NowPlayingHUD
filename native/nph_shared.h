@@ -50,7 +50,6 @@ typedef struct NphHeader {
  * placeholder texture shipped in the game-side mod:
  *   'N','P','H','U','D','T','X','1', 0, NPH_VERSION, flags, 0, 0, 0, 0, 0
  * (stored in BGRA byte order inside the .dds) */
-#define NPH_MARKER_TAG "NPHUDTX1"
 
 /* tag flags */
 #define NPH_TAGF_FLIPV 1u  /* the texture is sampled upside down: producer flips */

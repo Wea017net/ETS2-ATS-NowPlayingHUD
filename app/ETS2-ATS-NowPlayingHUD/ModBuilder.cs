@@ -10,7 +10,7 @@ namespace NowPlayingHud;
 /// <summary>
 /// Builds the game-side mod (now_playing_hud.scs) from the installed game's own HUD layout.
 ///
-/// It takes /ui/adviser_gps.sii (the right-hand route advisor stack: minimap, job info, radio ...) and
+/// It takes /ui/adviser_gps.sii (the route advisor stack: minimap, job info, radio ...) and
 /// inserts one extra widget the size of the radio widget (280 x 64 HUD units) at the top of the stack.
 /// The widget shows a transparent "marker" texture whose first pixels carry the tag the plugin looks
 /// for (native/nph_shared.h); the plugin then fills it every frame with what the app draws.
@@ -23,8 +23,17 @@ public static class ModBuilder
     private const string Hud = "ui/adviser_gps.sii";
     private const string Ours = "_nameless._.now.playing";
     private const string TexBase = "/material/ui/now_playing/widget";
+    private const string IconFile = "mod_icon.jpg";             // picture in the game's Mod Manager (276 x 162 JPG)
     private const string StampFile = "nowplayinghud.stamp";
     private const string ScreenFile = "nowplayinghud.screen";   // the game resolution it was made for, for the tray menu
+
+    private static readonly Lazy<byte[]> Icon = new(() =>
+    {
+        using var s = typeof(ModBuilder).Assembly.GetManifestResourceStream(IconFile)!;
+        using var m = new MemoryStream();
+        s.CopyTo(m);
+        return m.ToArray();
+    });
 
     /// <summary>The game's HUD layout file (the newest copy across its archives), or null.</summary>
     public static string? ReadHudLayout(string gameDir)
@@ -101,12 +110,13 @@ public static class ModBuilder
 
     /// <summary>
     /// What a mod built now would be made from. A mod with a different stamp is out of date
-    /// (new app version, the game changed its HUD, or the resolution changed).
+    /// (new app version or mod icon, the game changed its HUD, or the resolution changed).
     /// </summary>
     public static string Stamp(string hudLayout, double scale)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hudLayout)))[..16];
-        return $"app={AppInfo.Version};hud={hash};scale={scale.ToString("0.###", CultureInfo.InvariantCulture)}";
+        static string Hash(byte[] data, int length) => Convert.ToHexString(SHA256.HashData(data))[..length];
+        return $"app={AppInfo.Version};icon={Hash(Icon.Value, 8)};hud={Hash(Encoding.UTF8.GetBytes(hudLayout), 16)};" +
+               $"scale={scale.ToString("0.###", CultureInfo.InvariantCulture)}";
     }
 
     /// <summary>The stamp inside an installed mod, or null if it is missing / not ours.</summary>
@@ -228,9 +238,11 @@ ui::text : {Ours}.img {{
             ("manifest.sii", Encoding.UTF8.GetBytes(
                 "SiiNunit\n{\nmod_package : .package_name\n{\n" +
                 $"\tpackage_version: \"{AppInfo.Version}\"\n\tdisplay_name: \"{DisplayName}\"\n\tauthor: \"{AppInfo.Author}\"\n" +
+                $"\ticon: \"{IconFile}\"\n" +
                 "\tcategory[]: \"ui\"\n\tdescription_file: \"description.txt\"\n}\n}\n")),
+            (IconFile, Icon.Value),
             ("description.txt", Encoding.UTF8.GetBytes(
-                "Shows the song playing on the PC (Spotify etc.) in the route advisor HUD, styled like the radio widget.\n" +
+                "Shows the music or video playing on the PC in the route advisor HUD, styled like the radio widget.\n" +
                 $"Requires the {AppInfo.Name} app ({AppInfo.Id}.exe) running and its plugin in bin\\win_x64\\plugins.\n" +
                 $"Texture {tw}x{th}. Replaces /ui/adviser_gps.sii (conflicts with other HUD layout mods).\n")),
             (StampFile, Encoding.ASCII.GetBytes(Stamp(hudLayout, scale))),

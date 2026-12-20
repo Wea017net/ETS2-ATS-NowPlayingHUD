@@ -1,153 +1,274 @@
-# ETS2/ATS NowPlayingHUD
+<p align="center">
+  <img src="docs/images/icon.png" width="150" height="150" alt="ETS2/ATS NowPlayingHUD Icon">
+</p>
 
-American Truck Simulator / Euro Truck Simulator 2 の右下 HUD（ルートアドバイザーの縦並びウィジェット）に、
-PC で再生中の Spotify の **アルバムアート・曲名・アーティスト名（・アルバム名）** を、
-ゲーム内ラジオのウィジェットと同じ大きさ・同じ見た目で表示する Mod です。
+<h1 align="center">ETS2/ATS NowPlayingHUD</h1>
 
-ATS と ETS2 は HUD の配置・フォント・ラジオの素材がまったく同じなので、同じ Mod・同じアプリで両方に対応しています。
+<p align="center">
+A mod for American Truck Simulator / Euro Truck Simulator 2 that shows the cover art, title and artist (and album) of the
+music or video playing on your PC in the HUD (the stack of route advisor widgets), in the same style as the game's own
+radio widget.
+</p>
 
-## 仕組み
+<p align="center">
+  <a href="README.md">English</a> | <a href="README_ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
+  <a href="https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD/releases/latest"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/Wea017net/ETS2-ATS-NowPlayingHUD?logo=github&label=Latest"></a>
+  <a href="https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD/releases"><img alt="GitHub release (total downloads)" src="https://img.shields.io/github/downloads/Wea017net/ETS2-ATS-NowPlayingHUD/total"></a>
+  <img src="https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD/actions/workflows/dotnet.yml/badge.svg" alt="Build Status">
+</p>
+
+## Installation
+
+> [!IMPORTANT]
+> The mod cannot be installed while the game is running. Close the game before you start.
+
+1. Download the latest `ETS2-ATS-NowPlayingHUD_win-x64_<version>.zip` from [Releases](https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD/releases).
+2. Extract the ZIP file.
+3. Start `ETS2-ATS-NowPlayingHUD.exe` in the extracted folder. The app runs in the system tray. Click its icon to open
+   the menu.
+4. With the game closed, choose "ETS2: Not installed" / "ATS: Not installed" → "Install" in the tray menu.
+   If it says "Not found", select the game folder as described in
+   [Managing and updating the mod](#managing-and-updating-the-mod).
+5. Enable "NowPlayingHUD" in the game's Mod Manager.
+6. Play a track on your PC and start the game. The widget appears above the route advisor.
+
+> [!TIP]
+> "● Showing in game" in the tray menu means that the app is connected to the game.
+> You can also turn on "Start with Windows" in the tray menu.
+
+## Screenshots
+### Euro Truck Simulator 2
+![The widget above the route advisor at the bottom left of the ETS2 screen, showing the cover art, title, artist and playback position of the current track](docs/images/screenshot_ets2.webp)
+
+### American Truck Simulator
+![The widget above the route advisor at the bottom right of the ATS screen, showing the cover art, title, artist and playback position of the current track](docs/images/screenshot_ats.webp)
+
+## Supported apps
+Any app that reports what it is playing to Windows and appears in Quick Settings is supported, such as music players and
+browsers.
+
+For example, these apps work:
+- Spotify
+- Google Chrome
+- Microsoft Edge
+- Media Player
+
+> [!NOTE]
+> The following app does not report what it is playing to Windows, so it cannot be shown in the game.
+> - Music Center for PC (Sony)
+
+## Requirements
+### Games
+- Euro Truck Simulator 2 (tested with the Steam version 1.62)
+- American Truck Simulator (tested with the Steam version 1.62)
+
+### Operating system
+
+- Windows 11 64-bit
+
+> [!NOTE]
+> - Windows 11 on ARM and Windows 10 64-bit have not been tested.
+> - macOS and Linux are not supported.
+
+## How it works
 
 ```
-Spotify（デスクトップ版）、メディア プレーヤー、ブラウザなど
-   │ Windows のメディア情報（SMTC：音量ボタンを押すと出る再生中表示と同じもの）
-   ▼                                   ※ Spotify へのログインや API キーは不要
-ETS2-ATS-NowPlayingHUD.exe（タスクトレイ常駐）
-   - 曲情報とアルバムアートを取得し、280×64 のウィジェットを描画
-   - 共有メモリ "Local\ETS2-ATS-NowPlayingHUD.frame" に書き込み
+Music players, browsers and other apps that report what they are playing to Windows
+   │ Windows media info (System Media Transport Controls)
    ▼
-amtrucks.exe / eurotrucks2.exe + bin\win_x64\plugins\ETS2-ATS-NowPlayingHUD.dll（native\ のプラグイン）
-   - D3D11 をフックして目印入りテクスチャ（NPHUDTX1）を見つけ、毎フレーム中身を差し替え
-     （SCS の UI 定義ではプログラムを動かせないため、画像はプラグイン経由で届けます）
+ETS2-ATS-NowPlayingHUD.exe (runs in the system tray)
+   - gets the track info and cover art and draws the 280×64 widget
+   - writes it to the shared memory "Local\ETS2-ATS-NowPlayingHUD.frame"
+   ▼
+amtrucks.exe / eurotrucks2.exe + bin\win_x64\plugins\ETS2-ATS-NowPlayingHUD.dll (the plugin in native\)
+   - hooks D3D11, finds the marker texture (NPHUDTX1) and replaces its contents every frame
+     (SCS UI definitions cannot run code, so the picture is delivered by the plugin)
    ▲
-now_playing_hud.scs（ゲーム側 Mod）
-   - /ui/adviser_gps.sii（右下 HUD の配置）に 280×64 の枠を 1 つ追加し、目印テクスチャを表示
+now_playing_hud.scs (the in-game mod)
+   - adds one 280×64 slot to /ui/adviser_gps.sii (the layout of the route advisor HUD) and shows the marker texture in it
 ```
 
-- 再生していないとき（Spotify 終了・停止）はテクスチャが完全に透明になり、ウィジェットは見えなくなります。
-  枠は縦並びの一番上に置いてあるので、透明になっても他のウィジェットとの間にすき間はできません。
-- トレイメニューの「アルバム名を表示」をオフにすると、曲名とアーティスト名の 2 行だけを縦の中央に表示します
-  （ゲームのラジオの 2 行表示と同じ位置）。アルバム情報のない曲・動画は、この設定に関係なく 2 行表示になります。
-  アーティスト名もなく曲名しか取れないときは、曲名 1 行を縦の中央に表示します（ない行は詰めて、残りを中央に寄せます）。
-- 一時停止中は一時停止マーク付きで表示します（トレイメニューで「一時停止中も表示」をオフにすると隠れます）。
-- 長い曲名は、ゲームのラジオと同じように横にスクロールします。
-- 再生中アニメーションは、ゲームのラジオウィジェットの素材（`/material/ui/radio/player_animation`）を
-  ゲームから取り出して同じ速さ（48 fps・64 コマ）で再生しています。
-  一時停止中は、同じ色・同じ位置に一時停止アイコン（❚❚）を表示します（ラジオ本来の停止表示は 5 つの点）。
-- 文字は **ゲーム本体の HUD フォント**（`/font/normal.font` / `normal_bold.font`、日本語・韓国語を含む）で描画します。
-  初回起動時に base.scs からフォント画像を取り出し（GDeflate 圧縮をゲーム付属の `dstorage.dll` で展開）、
-  `%LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\font` にキャッシュします（約 100 MB、ゲーム更新で自動的に作り直し）。
-  取り出し中は Segoe UI / Yu Gothic UI で代用します。ゲームのフォントにない文字（『』など）が 1 文字でもある行は、
-  フォントが混ざって不自然にならないよう、その行全体を Yu Gothic UI / Segoe UI で描きます。
-  トレイメニューの「フォント → カスタム...」で、PC にインストールされている好きなフォントに替えられます
-  （そのフォントにない文字は Windows が自動で別のフォントで補います）。「デフォルト」でゲームのフォントに戻ります。
-  フォントによって文字が全体的に上や下に寄るときは、同じサブメニューの「文字の高さ位置」の ▲上へ / ▼下へ で微調整できます
-  （0.5 単位ずつ。メニューは開いたままなので、ゲーム画面を見ながら調整できます。値はフォントごとに覚えます）。
-  ゲームのフォント（「デフォルト」）はゲームと同じ位置に置かれるので、高さ位置の項目はカスタムフォントのときだけ使えます。
-- トレイメニューの「ウィジェットを表示」で、ウィジェットの表示・非表示を切り替えられます。
-  「表示切替のホットキー」で好きなキー（Ctrl / Alt / Shift とキーの組み合わせ、またはファンクションキー）を設定すると、
-  ゲーム中でもそのキーで切り替えられます。
-- 曲情報は、Windows のメディア表示に出るアプリすべてから取ります（Spotify、メディア プレーヤー、ブラウザの YouTube など）。
-  複数のアプリが同時に再生中なら Spotify を優先します。
-- 背景はゲームの HUD パネルと同じ #1E1E1E で、不透明度はゲームの「ウィジェットオプション → 背景の不透明度」に合わせます。
-  ゲームはこの設定を終了時にプロファイルの config.cfg へ書き込むため、**ゲーム中に変えた値は次にゲームを起動したときから反映**されます。
-  起動中のゲーム（ATS / ETS2）のプロファイルを自動で選びます。
-  トレイメニューの「背景の不透明度」で「カスタム...」を選ぶと、ゲームの設定を使わずにアプリ側で不透明度を決められます
-  （スライダーを動かすとゲーム内の表示もすぐ変わります。OK で確定、キャンセルで元に戻ります）。「自動」でゲームの設定に戻ります。
-- ゲームの「オーディオプレーヤー」「ウィジェットを非表示のままにする」の設定には連動しません。Mod が有効なら、曲の再生中は常に表示します。
+## Features and behavior
+- When nothing is playing (the player is closed or stopped), the texture becomes fully transparent and the widget is hidden.
 
-## インストール
+- "Appearance → Third line" in the tray menu sets the third line to either the playback position (`0:02 ▬▬▬▬ 3:42`, the
+  default) or the album name.
+  The playback position shows the current time on the left and the length of the track on the right, with a bar styled after
+  the game's fatigue gauge.
+  The times always use the game's font. A custom font and the text height position do not apply to them.
+  If the app does not report a position (live streams, for example), only the title and artist are shown, as two vertically
+  centered lines.
+  With the album name selected, tracks and videos without album info use the same two lines.
+  If there is no artist either and only a title is available, the title is shown as a single vertically centered line.
 
-1. `dist\app\ETS2-ATS-NowPlayingHUD.exe` を起動します（タスクトレイに常駐。アイコンをクリック（左右どちらでも）するとメニューが開きます）
-2. ゲームを終了した状態で、トレイメニューの一番上の **「ETS2: 未インストール」/「ATS: 未インストール」→「インストール」** を選びます
-   （プラグインをゲームのフォルダに、Mod を `Documents\<ゲーム名>\mod\` に入れます）
-3. ゲームの Mod マネージャーで **「NowPlayingHUD」** を有効化
-4. Spotify で曲を再生し、ゲームを始めると右下に表示されます
+- Turn off "Appearance → Show play / pause state" in the tray menu to hide the playing animation and the pause icon at the
+  right end. The text then extends into the free space.
 
-トレイメニューに「● ゲームに表示中」と出れば、ゲーム側とつながっています。「Windows の起動時に開始」もトレイメニューで選べます。
-その下の「想定解像度: ETS2 2560x1440 / ATS …」は、各ゲームに入っている Mod が、どのゲーム解像度に合わせて作られたかです（解像度を変えても、ゲームを終了すると自動で作り直します）。
+- Cover art that is not square (such as video thumbnails) is shown whole, with the margins filled by a blurred copy of the
+  same image.
+  "Appearance → Non-square cover art" in the tray menu can crop it to a square or stretch it to a square instead.
+  It can also be shown without filling the margins. The text then moves left into the free space beside a portrait image,
+  and a landscape image is centered vertically.
+  Spotify stretches the cover art of local files into a square before passing it to Windows. While Spotify is playing, the
+  app therefore looks in the Windows search index for a music file with the same title and album, and uses the original
+  image from that file.
 
-メニューの一番上の項目は、ゲームごとの状態を表します。
+- Text is drawn with the game's own HUD font (`/font/normal.font` / `normal_bold.font`, including Japanese and Korean).
 
-| 表示 | 意味 | サブメニュー |
+  On first start, the font images are extracted from base.scs (their GDeflate compression is unpacked with the `dstorage.dll`
+  that comes with the game) and cached in `%LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\font`. The cache takes about 100 MB and is
+  rebuilt automatically when the game is updated.
+  Segoe UI / Yu Gothic UI is used while the fonts are being extracted.
+
+  If a line contains even one character that the game's font lacks (such as 『』), the whole line is drawn in
+  Yu Gothic UI / Segoe UI, so that fonts are not mixed within a line.
+
+  "Appearance → Font → Custom..." in the tray menu switches to any font installed on your PC.
+  Windows automatically substitutes another font for characters it lacks. "Default (game font)" goes back to the game's font.
+
+  If a font sits too high or too low, adjust it in steps of 0.5 units with ▲ Move up / ▼ Move down under "Text height
+  position" in the same submenu.
+  The menu stays open, so you can watch the game while adjusting. The value is saved for each font.
+  The game's font ("Default (game font)") is placed exactly as in the game, so the height position is only available for
+  custom fonts.
+
+- "Show widget" in the tray menu shows or hides the widget.
+  Set a key of your choice under "Show/hide hotkey" (Ctrl / Alt / Shift + a key, or a function key) to toggle it while playing.
+
+- Track info comes from every app that appears in the Windows media display (Media Player, music streaming apps, YouTube in
+  a browser, and so on).
+  If several apps have track info, those that are playing take precedence over paused ones.
+  If several apps are playing at the same time, the one Windows treats as the current media is shown.
+  To always give one app priority, choose it under "Preferred app" in the tray menu. Its track is then shown even while it is
+  paused and another app is playing
+  (with "Show while paused" turned off, it only has priority while it is playing).
+  When the chosen app has no track to show, another app's track is shown, selected in the same way as with "Automatic".
+
+- The background is #1E1E1E, like the game's HUD panels, and its opacity follows the background opacity in the game's widget
+  options.
+  The game writes this setting to the profile's config.cfg when it exits, so **a value changed while playing takes effect the
+  next time you start the game**.
+
+  Choose "Custom..." under "Appearance → Background opacity" in the tray menu to set the opacity in the app instead of using
+  the game's setting.
+  The widget in the game follows the slider immediately. OK keeps the new value and Cancel restores the old one.
+  "Automatic (game setting)" goes back to the game's setting.
+
+- The widget does not follow the game's own settings for its audio player or for keeping widgets hidden. As long as the mod
+  is enabled and "Show widget" is on, it is always shown while a track is playing.
+
+## Managing and updating the mod
+
+"ETS2: …" / "ATS: …" in the tray menu show the state of each game.
+
+| Shown | Meaning | Submenu |
 | --- | --- | --- |
-| 見つかりません | そのゲームが Steam のライブラリにない | フォルダを指定... |
-| 未インストール | プラグインか Mod がない | インストール |
-| 再インストールが必要 | 入っているプラグインか Mod が古い（ゲームの起動中、またはプラグインの更新に管理者権限が必要なとき。それ以外は自動で更新します） | 再インストール / アンインストール |
-| インストール済み | 最新の状態 | 再インストール / アンインストール |
+| Not found | The game is not in your Steam libraries | Choose folder... |
+| Not installed | The plugin or the mod is missing | Install |
+| Reinstall needed | The installed plugin or mod is out of date. Shown while the game is running, or when updating the plugin needs administrator rights (otherwise it is updated automatically) | Reinstall / Uninstall |
+| Installed | Up to date | Reinstall / Uninstall |
 
-ゲームのフォルダは Steam のライブラリから自動で探します。サブメニューの一番上に、使っているフォルダを表示します。
-Steam 以外で買ったゲームや、Steam が知らない場所にあるゲームは、サブメニューの **「フォルダを指定...」** でインストール フォルダ
-（`base.scs` と `bin\win_x64\amtrucks.exe` / `eurotrucks2.exe` があるフォルダ）を選んでください。
-`bin\win_x64` や Steam のライブラリのフォルダを選んでも、その中・その上からゲームのフォルダを見つけます。
-指定したフォルダはフォントや素材の読み込みにも使います。「自動で探す（Steam）」で自動に戻ります
-（指定したフォルダからゲームがなくなったときも、自動で Steam から探します）。
+"Target resolution: ETS2 2560x1440 / ATS …" below them shows which game resolution the mod installed in each game was made
+for. If you change the resolution, the mod is rebuilt automatically after you close the game.
 
-Mod は、インストールするときに **その PC のゲームの HUD 定義（`/ui/adviser_gps.sii`）から作ります**（ゲームのファイルは配布しません）。
-テクスチャの解像度も、ゲームの解像度（`Documents\<ゲーム名>\config.cfg` の `r_mode_width` / `r_mode_height`）に合わせます（1440p なら 448×102 で画面と等倍）。
-ゲームを一度も起動していなくて config.cfg がないときは、メインモニターの解像度に合わせます（初回のゲームはデスクトップの解像度で始まるため）。
+The game folders are found automatically through your Steam libraries. The folder in use is shown at the top of the submenu.
 
-**インストール後は、アプリが自動で最新に保ちます。** アプリの起動中、ゲームが閉じていれば（ゲームの終了直後と 30 秒ごとに確認）:
-- ゲームの解像度が変わった・ゲームのアップデートで HUD が変わった・アプリを更新した → Mod を作り直します（次にゲームを起動したときから反映）
-- アプリを更新した → プラグインを入れ替えます。ゲームのフォルダに管理者権限が必要なときは勝手に確認を出さず、通知だけ出します（メニューから「再インストール」）
-- アンインストールしたゲームや、インストールしていないゲームには何もしません
-- 何をしたかは `%LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\install.log` に残ります
+If you bought the game outside Steam, or it is in a place that is not in your Steam libraries, use "Choose folder..." in the
+submenu to select the installation folder (the one containing `base.scs` and `bin\win_x64\amtrucks.exe` / `eurotrucks2.exe`).
+If you select `bin\win_x64` or a Steam library folder, the game folder is found from there.
+The selected folder is also used to read the fonts and graphics.
+"Find automatically (Steam)" goes back to automatic detection. The app also goes back to searching Steam by itself if the
+game is no longer in the selected folder.
 
-ゲームの起動中に解像度を変えた場合、そのプレイ中は Mod の画像が引き伸ばされて表示されます（ゲームは Mod の画像を起動時に読み込むため）。次に起動したときから合います。
+The mod is built during installation from the HUD definition of the game on your own PC (`/ui/adviser_gps.sii`). No game
+files are distributed.
+The texture also matches the game's resolution (`r_mode_width` / `r_mode_height` in `Documents\<game name>\config.cfg`). At
+1440p it is 448×102, which is 1:1 with the screen.
+If the game has never been started and there is no config.cfg, the main monitor's resolution is used (the game starts at the
+desktop resolution the first time).
 
-- ゲームの起動中はインストールできません（終了してからもう一度選んでください）。
-- ゲームのフォルダに書き込めないとき（Program Files の下など）は、管理者として実行するか確認が出ます。
-- `install.bat` でも同じことができます（`install.bat` = 両方、`install.bat ets2` = 片方、`install.bat ats uninstall` = 削除）。
-  中身は `ETS2-ATS-NowPlayingHUD.exe --install [all|ats|ets2]` / `--uninstall ...` を呼ぶだけです。
+After installation, the app keeps everything up to date automatically. While the app is running, it checks right after a game
+exits and every 30 seconds. If the game is closed, it does the following:
+- The mod is rebuilt when the game's resolution has changed, when a game update has changed the HUD, or when the app has been
+  updated. The new mod is used from the next start of the game.
+- The plugin is replaced when the app has been updated. If the game folder needs administrator rights, the app does not ask
+  for them on its own and only shows a notification. In that case, choose "Reinstall" in the menu.
+- Nothing is done to games you have uninstalled it from or never installed it into.
+- What was done is logged in `%LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\install.log`.
 
-## 設定（トレイメニュー / `%APPDATA%\ETS2-ATS-NowPlayingHUD\settings.json`）
+> [!NOTE]
+> If you change the resolution while the game is running, the mod's image looks stretched for the rest of that session,
+> because the game loads it at startup. It fits again from the next start.
 
-以前の名前（ATS Now Playing / `ATSNowPlaying.exe`）で使っていた設定・フォントのキャッシュ・「Windows の起動時に開始」は、初回起動時にそのまま引き継ぎます。
+- If the game folder is not writable during installation (for example under Program Files), you are asked whether to run as administrator.
+- You can also install and uninstall from the command line: `ETS2-ATS-NowPlayingHUD.exe --install [all|ats|ets2]` installs and
+  `--uninstall [all|ats|ets2]` uninstalls (`all` = both games, the default).
 
-| 項目 | 既定 | 内容 |
+## Settings
+
+Change the settings in the tray menu or in `%APPDATA%\ETS2-ATS-NowPlayingHUD\settings.json`.
+
+> [!IMPORTANT]
+> Quit the app before you edit `settings.json` yourself. The app reads the file only when it starts, and rewrites the whole
+> file when you change a setting in the tray menu.
+
+| Key | Default | Description |
 | --- | --- | --- |
-| ShowWidget | true | ウィジェットを表示する（トレイメニュー / ホットキーで切り替え） |
-| Hotkey | null | 表示切替のホットキー（例: `Ctrl+Shift+N`）。null = なし |
-| ShowAlbum | true | アルバム名を表示する（オフ / アルバム情報なしのときは 2 行を中央に表示。曲名しかないときは 1 行を中央に表示） |
-| ShowWhenPaused | true | 一時停止中も表示する |
-| CustomFont | null | ウィジェットの文字のフォント名（トレイメニュー「フォント」）。null = ゲームのフォント |
-| TextOffsets | {} | 文字の高さ位置の調整（HUD 単位、+ = 下）。フォント名ごと（カスタムフォントのみ。ゲームのフォントには使われません） |
-| Language | null | トレイメニューの言語（ゲームの言語コード: `ja_jp`、`en_us`、`de_de` など。ATS / ETS2 の全 43 言語）。null = 自動（ゲームの言語、見つからなければ Windows の言語） |
-| Fps | 48 | 再生中アニメーションとスクロールのフレームレート |
-| BackgroundAlpha | -1 | 背景の不透明度（トレイメニュー「背景の不透明度」）。-1 = 自動: ゲームの「ウィジェットオプション → 背景の不透明度」に合わせる（プロファイルの config.cfg の `g_adviser_alpha`）、0〜255 = カスタム |
-| GameDirs | {} | 手動で指定したゲームのフォルダ（トレイメニュー「フォルダを指定...」。例: `{"ATS": "E:\\Games\\American Truck Simulator"}`）。ないゲームは Steam から探す |
-| GamePath | （自動） | フォント・素材の読み込み元のフォルダ（通常は不要。GameDirs / Steam より優先） |
+| ShowWidget | true | Show the widget (toggled with the tray menu / hotkey) |
+| Hotkey | null | Hotkey for showing and hiding the widget (e.g. `Ctrl+Shift+N`). null = none |
+| ShowAlbum | false | What the third line shows (tray menu "Appearance → Third line"). true = album name, false = playback position (with a progress bar). Without album info or a position, two centered lines are shown; with only a title, one centered line |
+| CoverMode | "fit" | How cover art that is not square is shown (tray menu "Appearance → Non-square cover art"). `fit` = whole image, margins filled with a blurred copy, `compact` = whole image, margins not filled (the text moves left beside portrait images), `crop` = cropped to a square, `stretch` = stretched to a square |
+| ShowPlayState | true | Show the playing animation and the pause icon (when off, the text extends into the free space) |
+| ShowWhenPaused | true | Keep showing the widget while paused |
+| PreferredApp | null | App whose track is shown first (tray menu "Preferred app"; the app ID Windows uses, such as `Chrome`). null = automatic (the app that is playing) |
+| CustomFont | null | Font name for the widget's text (tray menu "Appearance → Font"). null = the game's font |
+| TextOffsets | {} | Text height position (HUD units, + = down). One value per font name, used only for custom fonts and not for the game's font |
+| Language | null | Language of the tray menu (the game's language codes, such as `ja_jp`, `en_us` and `de_de`; all 43 languages of ATS / ETS2). null = automatic (the game's language, or the Windows language if it is not found) |
+| Fps | 48 | Frame rate of the playing animation and scrolling |
+| BackgroundAlpha | -1 | Background opacity (tray menu "Appearance → Background opacity"). -1 = automatic: follows the background opacity in the game's widget options (`g_adviser_alpha` in the profile's config.cfg), 0–255 = custom |
+| GameDirs | {} | Game folders chosen by hand (tray menu "Choose folder...", e.g. `{"ATS": "E:\\Games\\American Truck Simulator"}`). Games not listed are found through Steam |
+| GamePath | (automatic) | Folder to read the fonts and graphics from (normally not needed; takes precedence over GameDirs / Steam) |
 
-## 注意
+## Limitations
 
-- `/ui/adviser_gps.sii` を丸ごと差し替えるため、右下 HUD の配置を変える他の Mod とは同時に使えません（上にある方が優先）。
-- DirectX 11 でのみ動作します（プラグインが D3D11 をフックするため）。
-- TruckersMP では使えない可能性があります。
+> [!WARNING]
+> - The mod replaces the whole of `/ui/adviser_gps.sii`, so it cannot be used together with other mods that change the layout
+>   of the route advisor HUD (the one higher in the list wins).
+> - It works with DirectX 11 only (because the plugin hooks D3D11).
+> - It cannot be used with TruckersMP.
 
-## うまく表示されないとき
+## Troubleshooting
 
-- `<ゲームのフォルダ>\bin\win_x64\plugins\ETS2-ATS-NowPlayingHUD.log` に
-  `marker texture detected via ...` が出ていれば、ゲームがウィジェットのテクスチャを読み込んでいます。
-  `showing frames from the tray app` が出ていれば、アプリからの映像が届いています。
-- 何も出ない場合は、Mod が有効になっているか確認し、ログを見せてください。
-- 動作確認（ゲーム不要）: `dist\app\ETS2-ATS-NowPlayingHUD.exe --selftest out.png log.txt` で、
-  今 Windows が認識している曲情報と、描画したウィジェットを保存します。
+- Look at `<game folder>\bin\win_x64\plugins\ETS2-ATS-NowPlayingHUD.log`.
+  `marker texture detected via ...` means that the game has loaded the widget's texture.
+  `showing frames from the tray app` means that the picture from the app is arriving.
+- If the widget does not appear, check that the mod is enabled, then report the problem on
+  [GitHub Issues](https://github.com/Wea017net/ETS2-ATS-NowPlayingHUD/issues) with the log attached.
 
-## ビルド
+> [!TIP]
+> To check the app without the game, run `ETS2-ATS-NowPlayingHUD.exe --selftest out.png log.txt`.
+> It saves the track info Windows currently has and the widget drawn from it.
+
+## Building
 
 ```powershell
 .\build.ps1
 ```
 
-必要なもの: Zig（プラグインの C コンパイル、`winget install zig.zig`）、.NET 10 SDK。
-プラグイン（`dist\plugin\ETS2-ATS-NowPlayingHUD.dll`）はアプリの exe に埋め込まれるので、配布するのは `dist\app` だけで足ります。
+Requirements: Zig (compiles the plugin's C code, `winget install zig.zig`) and the .NET 10 SDK.
+The plugin (`dist\plugin\ETS2-ATS-NowPlayingHUD.dll`) is embedded in the app's exe, so `dist\app` is all you need to
+distribute.
 
-ゲームなしでプラグインを試すには、アプリを起動した状態で
-`build\nph_test.exe dist\plugin\ETS2-ATS-NowPlayingHUD.dll 4 out.bmp 448 102` を実行します。
-ゲームと同じようにテクスチャを作り、プラグインが書き込んだ結果を out.bmp に保存します。
+To try the plugin without the game, start the app and run
+`build\nph_test.exe dist\plugin\ETS2-ATS-NowPlayingHUD.dll 4 out.bmp 448 102`.
+It creates a texture the way the game does and saves what the plugin wrote into it to out.bmp.
 
-## アンインストール
+## Uninstalling
 
-- ゲームを終了した状態で、トレイメニューの「ETS2: …」/「ATS: …」→「アンインストール」
-  （プラグインとそのログ、Mod を削除します。他のプラグイン・Mod には触りません）
-- トレイメニューで「Windows の起動時に開始」をオフにしてから終了
+- With the game closed, choose "ETS2: …" / "ATS: …" → "Uninstall" in the tray menu.
+  This removes the plugin, its log and the mod. Other plugins and mods are not touched.
+- Turn off "Start with Windows" in the tray menu, then quit the app.

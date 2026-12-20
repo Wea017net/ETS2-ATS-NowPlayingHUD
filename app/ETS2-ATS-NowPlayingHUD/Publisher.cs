@@ -135,10 +135,12 @@ public sealed unsafe class Publisher : IDisposable
                     _renderer.Background = Color.FromArgb(alpha, 0x1E, 0x1E, 0x1E);
                     var custom = string.IsNullOrWhiteSpace(_cfg.CustomFont) ? null : _cfg.CustomFont;
                     float offset = custom == null ? 0 : (float)_cfg.GetTextOffset(custom); // game font: no adjustment
-                    bool fontChanged = custom != _renderer.CustomFont || offset != _renderer.TextOffset || _cfg.ShowAlbum != _renderer.ShowAlbum;
+                    bool fontChanged = custom != _renderer.CustomFont || offset != _renderer.TextOffset || _cfg.ShowAlbum != _renderer.ShowAlbum || _cfg.Cover != _renderer.Cover || _cfg.ShowPlayState != _renderer.ShowPlayState;
                     _renderer.CustomFont = custom;
                     _renderer.TextOffset = offset;
                     _renderer.ShowAlbum = _cfg.ShowAlbum;
+                    _renderer.Cover = _cfg.Cover;
+                    _renderer.ShowPlayState = _cfg.ShowPlayState;
                     bool dirty = sentHidden || fontChanged || np.Version != lastVersion || w != lastW || h != lastH || _fontVersion != lastFont || alpha != lastAlpha;
                     lastFont = _fontVersion;
                     lastAlpha = alpha;
@@ -193,9 +195,11 @@ public sealed unsafe class Publisher : IDisposable
     public static string? DemoCustomFont;
     public static float DemoTextOffset;
     public static bool DemoShowAlbum = true;
+    public static CoverMode DemoCover;
+    public static bool DemoShowPlayState = true;
     public static void RenderToPng(NowPlaying np, string file, float scale, GameFont? regular = null, GameFont? bold = null)
     {
-        using var r = new WidgetRenderer { Regular = regular, Bold = bold, Sprites = DemoSprites, CustomFont = DemoCustomFont, TextOffset = DemoTextOffset, ShowAlbum = DemoShowAlbum };
+        using var r = new WidgetRenderer { Regular = regular, Bold = bold, Sprites = DemoSprites, CustomFont = DemoCustomFont, TextOffset = DemoTextOffset, ShowAlbum = DemoShowAlbum, Cover = DemoCover, ShowPlayState = DemoShowPlayState };
         var bmp = r.Render(np, (int)Math.Round(WidgetRenderer.UnitW * scale), (int)Math.Round(WidgetRenderer.UnitH * scale), 3.3);
         bmp.Save(file, ImageFormat.Png);
     }

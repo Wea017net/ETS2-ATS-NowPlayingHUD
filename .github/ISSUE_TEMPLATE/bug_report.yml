@@ -1,0 +1,106 @@
+name: "Bug report / 不具合報告"
+description: "Report something that doesn't work / うまく動かないことを報告する"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Japanese. / 英語でも日本語でも書けます。
+
+  - type: dropdown
+    id: game
+    attributes:
+      label: "Game / ゲーム"
+      description: "Select every game where it happens. / 起きるゲームをすべて選んでください。"
+      multiple: true
+      options:
+        - "Euro Truck Simulator 2"
+        - "American Truck Simulator"
+        - "Not related to a game / ゲームに関係しない"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened / 起きたこと"
+      description: "Also tell us what you expected to happen. / どうなるはずだったかも書いてください。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce / 再現手順"
+      placeholder: |
+        1.
+        2.
+        3.
+
+  - type: dropdown
+    id: tray-status
+    attributes:
+      label: "Status in the tray menu / トレイメニューの表示"
+      description: "Check it while the game is running. / ゲームの起動中に確認してください。"
+      options:
+        - "● Showing in game / ● ゲームに表示中"
+        - "○ Not connected to the game / ○ ゲーム未接続"
+        - "I can't check it / 確認できない"
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: "App version / アプリのバージョン"
+      description: "Tray menu → \"About this app...\" / トレイメニュー →「このアプリについて...」"
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: game-version
+    attributes:
+      label: "Game version / ゲームのバージョン"
+
+  - type: input
+    id: windows-version
+    attributes:
+      label: "Windows version / Windows のバージョン"
+      placeholder: "Windows 11 25H2"
+
+  - type: input
+    id: media-app
+    attributes:
+      label: "Media app / 再生に使ったアプリ"
+      placeholder: "Spotify, Google Chrome (YouTube), ..."
+
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: "Other mods / 他の Mod"
+      description: "Mods that change the layout of the route advisor HUD can't be used together with this mod. / ルートアドバイザーのある HUD の配置を変える Mod とは同時に使えません。"
+
+  - type: textarea
+    id: plugin-log
+    attributes:
+      label: "Plugin log / プラグインのログ"
+      description: |
+        Paste the contents of this file. / 次のファイルの中身を貼り付けてください。
+        `<game folder / ゲームのフォルダ>\bin\win_x64\plugins\ETS2-ATS-NowPlayingHUD.log`
+      render: text
+
+  - type: textarea
+    id: install-log
+    attributes:
+      label: "Install log / インストールのログ"
+      description: |
+        For problems with installing or updating, paste the contents of this file. If it contains anything you don't want to make public, such as your user name, remove it first.
+        インストールや更新の問題のときは、次のファイルの中身を貼り付けてください。ユーザー名など、公開したくない内容があれば消してください。
+        `%LOCALAPPDATA%\ETS2-ATS-NowPlayingHUD\install.log`
+      render: text
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots and other information / スクリーンショット・その他の情報"

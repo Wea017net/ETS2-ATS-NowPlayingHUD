@@ -1,0 +1,58 @@
+# Builds the app when a v* tag is pushed and puts the ZIP in a draft release
+name: .NET Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    # プラグイン (C) のコンパイルに使う
+    - name: Setup Zig
+      shell: pwsh
+      env:
+        ZIG_VERSION: 0.17.1
+        ZIG_SHA256: b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
+      run: |
+        $name = "zig-x86_64-windows-$env:ZIG_VERSION"
+        $zip = "$env:RUNNER_TEMP\$name.zip"
+        Invoke-WebRequest "https://ziglang.org/download/$env:ZIG_VERSION/$name.zip" -OutFile $zip
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:ZIG_SHA256) { throw 'zig: SHA-256 mismatch' }
+        & "$env:SystemRoot\System32\tar.exe" -xf $zip -C $env:RUNNER_TEMP
+        if ($LASTEXITCODE) { throw 'zig: extraction failed' }
+        "$env:RUNNER_TEMP\$name" >> $env:GITHUB_PATH
+
+    # プラグインはアプリの exe に埋め込むので、先に build.ps1 で作る
+    - name: Build
+      shell: pwsh
+      run: ./build.ps1
+
+    # Windows x64 self-contained single-file package
+    - name: Publish Self Contained
+      run: dotnet publish app/ETS2-ATS-NowPlayingHUD/ETS2-ATS-NowPlayingHUD.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:DebugSymbols=false -o ./publish-sc/ETS2-ATS-NowPlayingHUD
+
+    # ZIP にまとめる
+    - name: Create Artifacts
+      shell: pwsh
+      run: Compress-Archive -Path ./publish-sc/ETS2-ATS-NowPlayingHUD/* -DestinationPath "ETS2-ATS-NowPlayingHUD_win-x64_$($env:GITHUB_REF_NAME).zip"
+
+    # GitHub Release を作成してファイルを添付 (下書き状態で作成)
+    - name: Create Release
+      uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+      with:
+        draft: true
+        name: ETS2/ATS NowPlayingHUD ${{ github.ref_name }}
+        files: ETS2-ATS-NowPlayingHUD_win-x64_*.zip
+        fail_on_unmatched_files: true

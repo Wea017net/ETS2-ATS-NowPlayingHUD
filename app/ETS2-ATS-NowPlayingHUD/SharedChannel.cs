@@ -66,14 +66,6 @@ public sealed unsafe class SharedChannel : IDisposable
         return _base + HeaderBytes + index * BufBytes;
     }
 
-    public byte* FrontBuffer(out int w, out int h, out int stride)
-    {
-        w = (int)H->frameWidth; h = (int)H->frameHeight; stride = (int)H->frameStride;
-        return _base + HeaderBytes + (H->frontIndex & 1) * BufBytes;
-    }
-
-    public long FrameId => Interlocked.Read(ref H->frameId);
-
     public void Publish(int index, int w, int h, int stride)
     {
         H->frameWidth = (uint)w;

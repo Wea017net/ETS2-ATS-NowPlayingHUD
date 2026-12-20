@@ -3,7 +3,14 @@ namespace NowPlayingHud;
 /// <summary>"About this app": icon, name, version and author.</summary>
 internal sealed class AboutDialog : Form
 {
-    private readonly Bitmap _icon = TrayContext.DrawIcon(128);
+    private readonly Icon _windowIcon = AppInfo.LoadIcon(32);
+    private readonly Bitmap _icon = LoadPicture();
+
+    private static Bitmap LoadPicture()
+    {
+        using var i = AppInfo.LoadIcon(128);
+        return i.ToBitmap();
+    }
 
     public AboutDialog()
     {
@@ -28,12 +35,12 @@ internal sealed class AboutDialog : Form
         var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(296, 108), Size = new Size(84, 30) };
         AcceptButton = CancelButton = ok;
         Controls.AddRange(new Control[] { icon, name, version, author, ok });
-        Icon = Icon.FromHandle(TrayContext.DrawIcon(32).GetHicon());
+        Icon = _windowIcon;
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _icon.Dispose();
         base.Dispose(disposing);
+        if (disposing) { _icon.Dispose(); _windowIcon.Dispose(); }
     }
 }

@@ -17,7 +17,6 @@ internal static class Program
             MessageBox.Show(Strings.Get(T.AlreadyRunning), AppInfo.Name);
             return 0;
         }
-        AppInfo.MigrateLegacy();
         Settings.RefreshAutoStartPath();
         ApplicationConfiguration.Initialize();
         Application.Run(new TrayContext());
@@ -26,7 +25,7 @@ internal static class Program
 
     /// <summary>
     /// --install [all|ats|ets2] [--quiet]   /   --uninstall [all|ats|ets2] [--quiet]
-    /// Same as the tray menu's game items (install.bat and the "run as administrator" retry use it).
+    /// Same as the tray menu's game items (the "run as administrator" retry uses it).
     /// "all" skips games that are not installed. --quiet only reports errors. Exit code 0 = all done.
     /// </summary>
     private static int InstallCommand(string[] a)
@@ -178,6 +177,19 @@ internal static class Program
             File.WriteAllLines(Path.Combine(a[2], "sprites.log"), slog);
             return;
         }
+        if (a.Length >= 4 && a[1] == "cover")
+        {
+            // an image file as the cover, in each of the ways to show it: --selftest cover <image> <out.png> [scale]
+            using var file = File.OpenRead(a[2]);
+            using var cover = MediaSource.DecodeArt(file);
+            foreach (var mode in Enum.GetValues<CoverMode>())
+            {
+                Publisher.DemoCover = mode;
+                Publisher.RenderToPng(new NowPlaying("Title", "Artist", "Album", "", true, cover, 1), Path.ChangeExtension(a[3], $".{mode.ToString().ToLowerInvariant()}.png"),
+                    a.Length > 4 ? float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture) : 1.6f);
+            }
+            return;
+        }
         if (a.Length >= 3 && a[1] == "demo")
         {
             float scale = a.Length > 3 ? float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture) : 4;
@@ -205,6 +217,18 @@ internal static class Program
             Publisher.DemoShowAlbum = false;
             Publisher.RenderToPng(new NowPlaying("Opia", "CYNHN", "Opia", "Spotify", true, art, 1),
                 Path.ChangeExtension(a[2], ".albumoff.png"), scale, reg, bold);
+            // without the play state, playing and paused
+            Publisher.DemoShowPlayState = false;
+            foreach (var playing in new[] { true, false })
+                Publisher.RenderToPng(new NowPlaying("夜に駆ける - とても長い曲名のテストです。とても長い曲名", "YOASOBI", "THE BOOK", "Spotify", playing, art, 1,
+                        new Timeline(TimeSpan.FromSeconds(111), TimeSpan.FromSeconds(222), System.Diagnostics.Stopwatch.GetTimestamp(), 0)),
+                    Path.ChangeExtension(a[2], $".nostate-{(playing ? "playing" : "paused")}.png"), scale, reg, bold);
+            Publisher.DemoShowPlayState = true;
+            // and with a playback position: the progress bar takes the album's line
+            foreach (var (name, pos, len) in new[] { ("start", 2, 222), ("middle", 111, 222), ("long", 754, 5025), ("end", 222, 222) })
+                Publisher.RenderToPng(new NowPlaying("Opia", "CYNHN", "Opia", "Spotify", true, art, 1,
+                        new Timeline(TimeSpan.FromSeconds(pos), TimeSpan.FromSeconds(len), System.Diagnostics.Stopwatch.GetTimestamp(), 0)),
+                    Path.ChangeExtension(a[2], $".progress-{name}.png"), scale, reg, bold);
             Publisher.DemoShowAlbum = true;
             Publisher.RenderToPng(new NowPlaying("Opia", "", "", "Chrome", true, null, 1),
                 Path.ChangeExtension(a[2], ".titleonly.png"), scale, reg, bold);
@@ -216,7 +240,7 @@ internal static class Program
         var log = new List<string>();
         try
         {
-            using var media = new MediaSource();
+            using var media = new MediaSource { PreferredApp = Settings.Load().PreferredApp };
             double secs = a.Length > 3 ? double.Parse(a[3]) : 4;
             var end = DateTime.Now.AddSeconds(secs);
             while (DateTime.Now < end) Thread.Sleep(200);
@@ -232,6 +256,8 @@ internal static class Program
                 Publisher.DemoCustomFont = string.IsNullOrWhiteSpace(cfg.CustomFont) ? null : cfg.CustomFont;
                 Publisher.DemoTextOffset = Publisher.DemoCustomFont == null ? 0 : (float)cfg.GetTextOffset(Publisher.DemoCustomFont);
                 Publisher.DemoShowAlbum = cfg.ShowAlbum;
+                Publisher.DemoCover = cfg.Cover;
+                Publisher.DemoShowPlayState = cfg.ShowPlayState;
                 log.Add($"font: {(Publisher.DemoCustomFont ?? "game (default)")}, offset {Publisher.DemoTextOffset}, album {(cfg.ShowAlbum ? "on" : "off")}");
                 foreach (var (label, text, f) in new[] { ("title", np.Title, bold), ("artist", np.Artist, reg), ("album", np.Album, reg) })
                 {

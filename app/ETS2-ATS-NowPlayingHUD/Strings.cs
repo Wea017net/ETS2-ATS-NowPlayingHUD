@@ -14,12 +14,16 @@ public enum T
     ShowWidget, Hotkey, HotkeyNone, HotkeyPrompt, HotkeyInUse, Clear, Cancel,
     TextPosition, MoveUp, MoveDown, Reset,
     // StringsMore2.cs
-    OpacityAuto, OpacityCustom, ShowAlbum, About, Version, Author,
+    OpacityAuto, OpacityCustom, ThirdLine, About, Version, Author,
     // StringsMore3.cs
     StateNotFound, StateNotInstalled, StateInstalled, StateOutdated, Install, Reinstall, Uninstall,
     CloseGameFirst, InstallDone, UninstallConfirm, UninstallDone, ActionFailed,
     // StringsMore4.cs
     ChooseFolder, AutoDetectFolder, ChooseFolderPrompt, FolderInvalid, ModResolution, PluginNeedsAdmin,
+    // StringsMore5.cs
+    NonSquareCover, CoverFit, CoverCrop, CoverStretch, CoverCompact,
+    // StringsMore6.cs
+    PreferredApp, PreferredAppAuto, PreferredAppHint, ShowPlayState, Appearance, ThirdLineAlbum, ThirdLineProgress,
 }
 
 /// <summary>
@@ -75,7 +79,7 @@ public static partial class Strings
         ["en_gb"] = En,
         ["ja_jp"] = new[]
         {
-            "ETS2/ATS NowPlayingHUD はすでに起動しています（タスクトレイ）。",
+            "ETS2/ATS NowPlayingHUD はすでに起動しています（システムトレイ）。",
             "♪ 再生中の曲はありません",
             "● ゲームに表示中",
             "○ ゲーム未接続（HUD Mod とプラグインを確認）",
@@ -505,9 +509,9 @@ public static partial class Strings
     static Strings()
     {
         Table["fr_ca"] = Table["fr_fr"];
-        // append the texts added later (StringsMore.cs, StringsMore2.cs, StringsMore3.cs, StringsMore4.cs); field initializers of all files have run here
+        // append the texts added later (StringsMore.cs, StringsMore2.cs, StringsMore3.cs, StringsMore4.cs, StringsMore5.cs, StringsMore6.cs); field initializers of all files have run here
         foreach (var code in Table.Keys.ToList())
-            foreach (var extra in new[] { More, More2, More3, More4 })
+            foreach (var extra in new[] { More, More2, More3, More4, More5, More6 })
             {
                 var more = extra.GetValueOrDefault(code) ?? extra[MoreAlias.GetValueOrDefault(code, "en_us")];
                 Table[code] = Table[code].Concat(more).ToArray();

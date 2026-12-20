@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using System.Reflection;
 
 namespace NowPlayingHud;
@@ -26,8 +25,20 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _opacity = new();
     private readonly ToolStripMenuItem _opacityAuto = new();
     private readonly ToolStripMenuItem _opacityCustom = new();
-    private readonly ToolStripMenuItem _album = new();
+    private readonly ToolStripMenuItem _look = new();       // submenu: everything about how the widget looks
+    private readonly ToolStripMenuItem _line3 = new();
+    private readonly ToolStripMenuItem _line3Album = new();
+    private readonly ToolStripMenuItem _line3Progress = new();
+    private readonly ToolStripMenuItem _cover = new();
+    private readonly (CoverMode Mode, T Text, ToolStripMenuItem Item)[] _coverModes =
+    {
+        (CoverMode.Fit, T.CoverFit, new()), (CoverMode.Compact, T.CoverCompact, new()), (CoverMode.Crop, T.CoverCrop, new()), (CoverMode.Stretch, T.CoverStretch, new()),
+    };
     private readonly ToolStripMenuItem _paused = new();
+    private readonly ToolStripMenuItem _playState = new();
+    private readonly ToolStripMenuItem _prefer = new();
+    private readonly ToolStripMenuItem _preferAuto = new();
+    private readonly ToolStripMenuItem _preferHint = new() { Enabled = false };
     private readonly ToolStripMenuItem _font = new();
     private readonly ToolStripMenuItem _fontDefault = new();
     private readonly ToolStripMenuItem _fontCustom = new();
@@ -38,7 +49,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _quit = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
 
-    /// <summary>"ETS2: Installed" etc. at the top of the menu, with install / uninstall in its submenu.</summary>
+    /// <summary>"ETS2: Installed" etc. in the menu, with install / uninstall in its submenu.</summary>
     private sealed class GameItem(GameInfo game)
     {
         public GameInfo Game { get; } = game;
@@ -66,7 +77,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Strings.Select(_cfg.Language);
-        _media = new MediaSource();
+        _media = new MediaSource { PreferredApp = _cfg.PreferredApp, PreferPaused = _cfg.ShowWhenPaused };
         _pub = new Publisher(_cfg, _media);
 
         Games.ManualDirs = new Dictionary<string, string>(_cfg.GameDirs);
@@ -89,8 +100,18 @@ internal sealed class TrayContext : ApplicationContext
         if (hk != Keys.None && !_hotkey.Set(hk))
             _pendingWarning = $"{Strings.Get(T.Hotkey)}: {GlobalHotkey.Format(hk)}\n{Strings.Get(T.HotkeyInUse)}";
 
-        _album.Click += (_, _) => { _cfg.ShowAlbum = !_cfg.ShowAlbum; _cfg.Save(); UpdateTexts(); };
-        _paused.Click +=(_, _) => { _cfg.ShowWhenPaused = !_cfg.ShowWhenPaused; _cfg.Save(); UpdateTexts(); };
+        _line3Album.Click += (_, _) => { _cfg.ShowAlbum = true; _cfg.Save(); UpdateTexts(); };
+        _line3Progress.Click += (_, _) => { _cfg.ShowAlbum = false; _cfg.Save(); UpdateTexts(); };
+        _line3.DropDownItems.AddRange(new ToolStripItem[] { _line3Progress, _line3Album });
+        foreach (var (mode, _, item) in _coverModes)
+        {
+            item.Click += (_, _) => { _cfg.Cover = mode; _cfg.Save(); UpdateTexts(); };
+            _cover.DropDownItems.Add(item);
+        }
+        _paused.Click +=(_, _) => { _media.PreferPaused = _cfg.ShowWhenPaused = !_cfg.ShowWhenPaused; _cfg.Save(); UpdateTexts(); };
+        _playState.Click += (_, _) => { _cfg.ShowPlayState = !_cfg.ShowPlayState; _cfg.Save(); UpdateTexts(); };
+        _preferAuto.Click += (_, _) => PreferApp(null);
+        _prefer.DropDownItems.AddRange(new ToolStripItem[] { _preferAuto, new ToolStripSeparator(), _preferHint });
 
         _opacityAuto.Click += (_, _) => { _cfg.BackgroundAlpha = -1; _cfg.Save(); UpdateTexts(); UpdateStatus(); };
         _opacityCustom.Click += (_, _) => ChooseOpacity();
@@ -108,6 +129,7 @@ internal sealed class TrayContext : ApplicationContext
         // keep the menu open while nudging the text, so the result can be watched in game
         _font.DropDown.ItemClicked += (_, e) => _keepMenuOpen = e.ClickedItem == _offsetUp || e.ClickedItem == _offsetDown || e.ClickedItem == _offsetReset;
         _font.DropDown.Closing += KeepOpen;
+        _look.DropDown.Closing += KeepOpen;
         _menu.Closing += KeepOpen;
 
         _languageAuto.Click += (_, _) => SetLanguage(null);
@@ -128,19 +150,23 @@ internal sealed class TrayContext : ApplicationContext
         _about.Click += (_, _) => { using var dlg = new AboutDialog(); dlg.ShowDialog(); };
         _quit.Click += (_, _) => ExitThread();
 
+        // what is going on | what is shown | in which games | the app itself
+        _look.DropDownItems.AddRange(new ToolStripItem[] { _line3, _playState, _cover, new ToolStripSeparator(), _font, _opacity });
+        _menu.Items.AddRange(new ToolStripItem[]
+        {
+            _song, _game, new ToolStripSeparator(),
+            _show, _paused, _hotkeyItem, _prefer, _look, new ToolStripSeparator(),
+        });
         _menu.Items.AddRange(_games.Select(gi => (ToolStripItem)gi.Root).ToArray());
         _menu.Items.AddRange(new ToolStripItem[]
         {
-            new ToolStripSeparator(),
-            _show, _hotkeyItem, new ToolStripSeparator(),
-            _song, _game, _modSize, new ToolStripSeparator(),
-            _album, _paused, _opacity, _font, new ToolStripSeparator(),
+            _modSize, new ToolStripSeparator(),
             _language, _autoStart, _about, new ToolStripSeparator(),
             _quit,
         });
-        _menu.Opening += (_, _) => { if (_cfg.Language == null) Strings.Select(null); UpdateTexts(); UpdateStatus(); CheckGames(); };
+        _menu.Opening += (_, _) => { if (_cfg.Language == null) Strings.Select(null); ListApps(); UpdateTexts(); UpdateStatus(); CheckGames(); };
 
-        _icon = new NotifyIcon { Icon = MakeIcon(), ContextMenuStrip = _menu, Visible = true, Text = AppInfo.Name };
+        _icon = new NotifyIcon { Icon = AppInfo.LoadIcon(SystemInformation.SmallIconSize.Width), ContextMenuStrip = _menu, Visible = true, Text = AppInfo.Name };
         _icon.MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) ShowMenu(); };
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
@@ -164,23 +190,36 @@ internal sealed class TrayContext : ApplicationContext
         if (_ticks % 30 == 0 || (DateTime.UtcNow < _fastCheckUntil && _ticks % 2 == 0)) CheckGames();
     }
 
-    /// <summary>--selftest menu: the context menu (and one game's submenu) as it looks after the game check, to a PNG.</summary>
+    /// <summary>--selftest menu: the context menu and its submenus as it looks after the game check, to a PNG.</summary>
     internal void RenderMenuWhenChecked(string png, string? lang)
     {
-        if (lang != null) { Strings.Select(lang); UpdateTexts(); }
+        if (lang != null) { _cfg.Language = lang; Strings.Select(lang); UpdateTexts(); } // not saved
         var t = new System.Windows.Forms.Timer { Interval = 200 };
         t.Tick += (_, _) =>
         {
             if (_games.Any(g => g.State == InstallState.Checking)) return;
             t.Stop();
             _menu.Show(new Point(0, 0));
-            _games[0].Root.ShowDropDown();
             Application.DoEvents();
-            var sub = _games[0].Root.DropDown;
-            using var bmp = new Bitmap(_menu.Width + sub.Width + 8, Math.Max(_menu.Height, sub.Height));
-            using (var g = Graphics.FromImage(bmp)) g.Clear(Color.White);
-            _menu.DrawToBitmap(bmp, new Rectangle(0, 0, _menu.Width, _menu.Height));
-            sub.DrawToBitmap(bmp, new Rectangle(_menu.Width + 8, 0, sub.Width, sub.Height));
+            var shots = new List<Bitmap>();
+            void Shoot(ToolStripDropDown d)
+            {
+                Application.DoEvents();
+                var b = new Bitmap(d.Width, d.Height);
+                d.DrawToBitmap(b, new Rectangle(0, 0, d.Width, d.Height));
+                shots.Add(b);
+            }
+            Shoot(_menu);
+            foreach (var i in new[] { _prefer, _look, _line3, _cover, _font, _opacity, _games[0].Root }) { i.ShowDropDown(); Shoot(i.DropDown); }
+            using var bmp = new Bitmap(shots[0].Width + 8 + shots.Skip(1).Max(b => b.Width), Math.Max(shots[0].Height, shots.Skip(1).Sum(b => b.Height + 8)));
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.White);
+                g.DrawImageUnscaled(shots[0], 0, 0);
+                int y = 0;
+                foreach (var b in shots.Skip(1)) { g.DrawImageUnscaled(b, shots[0].Width + 8, y); y += b.Height + 8; }
+            }
+            foreach (var b in shots) b.Dispose();
             bmp.Save(png);
             _menu.Close();
             ExitThread();
@@ -323,6 +362,26 @@ internal sealed class TrayContext : ApplicationContext
         CheckGames();
     }
 
+    private void PreferApp(string? id)
+    {
+        _media.PreferredApp = _cfg.PreferredApp = id;
+        _cfg.Save();
+        UpdateTexts();
+    }
+
+    /// <summary>The apps with media right now and the chosen one, between "automatic" and the hint (when the menu opens).</summary>
+    private void ListApps()
+    {
+        foreach (var old in _prefer.DropDownItems.OfType<ToolStripMenuItem>().Where(i => i.Tag is string).ToList()) old.Dispose(); // also takes it out
+        var ids = _media.Apps.Concat(_cfg.PreferredApp is { } p ? new[] { p } : Array.Empty<string>()).Distinct();
+        foreach (var (id, name) in ids.Select(id => (id, AppNames.Get(id))).OrderBy(a => a.Item2, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var item = new ToolStripMenuItem(name.Replace("&", "&&")) { Tag = id };
+            item.Click += (_, _) => PreferApp(id);
+            _prefer.DropDownItems.Insert(_prefer.DropDownItems.IndexOf(_preferHint), item);
+        }
+    }
+
     private void ToggleWidget()
     {
         _cfg.ShowWidget = !_cfg.ShowWidget;
@@ -446,10 +505,24 @@ internal sealed class TrayContext : ApplicationContext
         _opacityCustom.Text = Strings.Get(T.OpacityCustom) + (customAlpha ? $" ({OpacityDialog.Percent(_cfg.BackgroundAlpha)}%)" : "");
         _opacityCustom.Checked = customAlpha;
 
-        _album.Text = Strings.Get(T.ShowAlbum);
-        _album.Checked = _cfg.ShowAlbum;
+        _look.Text = Strings.Get(T.Appearance);
+        _line3.Text = Strings.Get(T.ThirdLine);
+        _line3Album.Text = Strings.Get(T.ThirdLineAlbum);
+        _line3Album.Checked = _cfg.ShowAlbum;
+        _line3Progress.Text = Strings.Get(T.ThirdLineProgress);
+        _line3Progress.Checked = !_cfg.ShowAlbum;
+        _cover.Text = Strings.Get(T.NonSquareCover);
+        foreach (var (mode, text, item) in _coverModes) { item.Text = Strings.Get(text); item.Checked = _cfg.Cover == mode; }
         _paused.Text = Strings.Get(T.ShowWhenPaused);
         _paused.Checked = _cfg.ShowWhenPaused;
+        _playState.Text = Strings.Get(T.ShowPlayState);
+        _playState.Checked = _cfg.ShowPlayState;
+        _prefer.Text = Strings.Get(T.PreferredApp);
+        _preferAuto.Text = Strings.Get(T.PreferredAppAuto);
+        _preferAuto.Checked = _cfg.PreferredApp == null;
+        _preferHint.Text = Strings.Get(T.PreferredAppHint);
+        foreach (var item in _prefer.DropDownItems.OfType<ToolStripMenuItem>())
+            if (item.Tag is string id) item.Checked = id == _cfg.PreferredApp;
 
         _font.Text = Strings.Get(T.Font);
         _fontDefault.Text = Strings.Get(T.FontDefault);
@@ -473,33 +546,25 @@ internal sealed class TrayContext : ApplicationContext
     private void UpdateStatus()
     {
         var np = _media.Current;
-        _song.Text = np == null ? Strings.Get(T.NoTrack) : $"{(np.Playing ? "▶" : "❚❚")} {np.Title} — {np.Artist}";
+        _song.Text = np == null ? Strings.Get(T.NoTrack) : $"{(np.Playing ? "▶" : "❚❚")} {Shorten(np.Artist.Length > 0 ? $"{np.Title} — {np.Artist}" : np.Title, SongWidth).Replace("&", "&&")}";
         _game.Text = Strings.Get(_pub.GameConnected ? T.Connected : T.NotConnected);
         _opacity.Text = _pub.OpacityStatus;
         var tip = AppInfo.Name + "\n" +(np == null ? Strings.Get(T.NothingPlaying) : np.Title);
         _icon.Text = tip.Length > 63 ? tip[..62] + "…" : tip;
     }
 
-    private static Icon MakeIcon()
-    {
-        using var bmp = DrawIcon(32);
-        return Icon.FromHandle(bmp.GetHicon());
-    }
+    private const int SongWidth = 48; // about as wide as the widest other items, so a long title does not stretch the menu
 
-    /// <summary>The app icon (green note on a dark disc), drawn on a 32-unit grid at any size.</summary>
-    public static Bitmap DrawIcon(int size)
+    /// <summary>Cuts the text to this many half-width characters (a kanji or kana counts as two), ending in "..." if it was longer.</summary>
+    internal static string Shorten(string text, int width)
     {
-        var bmp = new Bitmap(size, size);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.ScaleTransform(size / 32f, size / 32f);
-        using var bg = new SolidBrush(Color.FromArgb(255, 30, 30, 30));
-        g.FillEllipse(bg, 1, 1, 30, 30);
-        using var w = new SolidBrush(Color.FromArgb(255, 80, 220, 120));
-        g.FillEllipse(w, 8, 19, 9, 7);
-        g.FillRectangle(w, 15, 7, 2.5f, 16);
-        g.FillPolygon(w, new[] { new PointF(15, 7), new PointF(24, 10), new PointF(24, 14), new PointF(17.5f, 11.5f) });
-        return bmp;
+        static int Width(string element) => element[0] >= 0x1100 && element[0] is not (>= '\uFF61' and <= '\uFFDC') ? 2 : 1;
+        var elements = new List<string>(); // whole characters as seen on screen: emoji and accents are not split
+        for (var e = System.Globalization.StringInfo.GetTextElementEnumerator(text); e.MoveNext();) elements.Add(e.GetTextElement());
+        if (elements.Sum(Width) <= width) return text;
+        int used = 3, n = 0;
+        while (used + Width(elements[n]) <= width) used += Width(elements[n++]);
+        return string.Concat(elements.Take(n)).TrimEnd() + "...";
     }
 
     protected override void ExitThreadCore()
