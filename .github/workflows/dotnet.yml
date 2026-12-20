@@ -48,8 +48,12 @@ jobs:
       shell: pwsh
       run: |
         $out = "./publish-sc/ETS2-ATS-NowPlayingHUD"
-        $version = dotnet msbuild app/ETS2-ATS-NowPlayingHUD/ETS2-ATS-NowPlayingHUD.csproj -getProperty:BundledNETCoreAppPackageVersion
-        $packages = (dotnet nuget locals global-packages --list) -replace '^global-packages:\s*', ''
+        # SDK の既定値ではなく、直前の publish が実際に使ったバージョンを読む (ランナーの SDK は .NET 10 より新しいことがある)
+        $assets = Get-Content app/ETS2-ATS-NowPlayingHUD/obj/project.assets.json -Raw | ConvertFrom-Json
+        $runtime = $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies | Where-Object name -eq 'Microsoft.NETCore.App.Runtime.win-x64'
+        if (-not $runtime) { throw '.NET runtime pack not found in project.assets.json' }
+        $version = $runtime.version.Trim('[', ']').Split(',')[0]
+        $packages = $assets.project.restore.packagesPath
         Copy-Item LICENSE "$out/LICENSE.txt" -ErrorAction Stop
         Copy-Item THIRD-PARTY-NOTICES.txt $out -ErrorAction Stop
         Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64/$version/THIRD-PARTY-NOTICES.TXT") "$out/DOTNET-THIRD-PARTY-NOTICES.txt" -ErrorAction Stop
