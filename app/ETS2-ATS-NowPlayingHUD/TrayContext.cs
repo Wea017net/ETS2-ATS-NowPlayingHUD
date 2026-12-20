@@ -8,6 +8,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Settings _cfg = Settings.Load();
     private readonly MediaSource _media;
     private readonly Publisher _pub;
+    private readonly UsageData _usage;
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu = new();
     private readonly GlobalHotkey _hotkey = new();
@@ -45,6 +46,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _language = new();
     private readonly ToolStripMenuItem _languageAuto = new();
     private readonly ToolStripMenuItem _autoStart = new();
+    private readonly ToolStripMenuItem _sendUsage = new();
     private readonly ToolStripMenuItem _about = new();
     private readonly ToolStripMenuItem _quit = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
@@ -73,12 +75,14 @@ internal sealed class TrayContext : ApplicationContext
     private bool _wasConnected;
     private DateTime _fastCheckUntil;
 
-    public TrayContext()
+    /// <param name="selfTest">Only for a picture of the menu: sends no usage data.</param>
+    public TrayContext(bool selfTest = false)
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Strings.Select(_cfg.Language);
         _media = new MediaSource { PreferredApp = _cfg.PreferredApp, PreferPaused = _cfg.ShowWhenPaused };
         _pub = new Publisher(_cfg, _media);
+        _usage = new UsageData(_cfg.SendUsageData && !selfTest);
 
         Games.ManualDirs = new Dictionary<string, string>(_cfg.GameDirs);
         foreach (var gi in _games)
@@ -147,6 +151,13 @@ internal sealed class TrayContext : ApplicationContext
             try { Settings.AutoStart = !SafeAutoStart(); } catch (Exception ex) { MessageBox.Show(ex.Message, AppInfo.Name); }
             UpdateTexts();
         };
+        _sendUsage.Click += (_, _) =>
+        {
+            _cfg.SendUsageData = !_cfg.SendUsageData;
+            _usage.SetEnabled(_cfg.SendUsageData);
+            _cfg.Save();
+            UpdateTexts();
+        };
         _about.Click += (_, _) => { using var dlg = new AboutDialog(); dlg.ShowDialog(); };
         _quit.Click += (_, _) => ExitThread();
 
@@ -161,7 +172,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu.Items.AddRange(new ToolStripItem[]
         {
             _modSize, new ToolStripSeparator(),
-            _language, _autoStart, _about, new ToolStripSeparator(),
+            _language, _autoStart, _sendUsage, _about, new ToolStripSeparator(),
             _quit,
         });
         _menu.Opening += (_, _) => { if (_cfg.Language == null) Strings.Select(null); ListApps(); UpdateTexts(); UpdateStatus(); CheckGames(); };
@@ -186,6 +197,7 @@ internal sealed class TrayContext : ApplicationContext
         bool connected = _pub.GameConnected;
         if (_wasConnected && !connected) _fastCheckUntil = DateTime.UtcNow.AddMinutes(1); // the game is closing: it writes config.cfg on exit
         _wasConnected = connected;
+        if (connected && _pub.Visible != null) _usage.Shown();
         if (connected) return;                                                         // nothing can be replaced while it runs
         if (_ticks % 30 == 0 || (DateTime.UtcNow < _fastCheckUntil && _ticks % 2 == 0)) CheckGames();
     }
@@ -538,6 +550,8 @@ internal sealed class TrayContext : ApplicationContext
 
         _autoStart.Text = Strings.Get(T.AutoStart);
         _autoStart.Checked = SafeAutoStart();
+        _sendUsage.Text = Strings.Get(T.SendUsageData);
+        _sendUsage.Checked = _cfg.SendUsageData;
         _about.Text = Strings.Get(T.About);
         _quit.Text = Strings.Get(T.Quit);
     }

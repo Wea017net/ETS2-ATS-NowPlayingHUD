@@ -23,7 +23,7 @@ public enum T
     // StringsMore5.cs
     NonSquareCover, CoverFit, CoverCrop, CoverStretch, CoverCompact,
     // StringsMore6.cs
-    PreferredApp, PreferredAppAuto, PreferredAppHint, ShowPlayState, Appearance, ThirdLineAlbum, ThirdLineProgress,
+    PreferredApp, PreferredAppAuto, PreferredAppHint, ShowPlayState, Appearance, ThirdLineAlbum, ThirdLineProgress, SendUsageData,
 }
 
 /// <summary>

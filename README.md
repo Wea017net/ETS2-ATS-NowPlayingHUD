@@ -228,10 +228,30 @@ Change the settings in the tray menu or in `%APPDATA%\ETS2-ATS-NowPlayingHUD\set
 | CustomFont | null | Font name for the widget's text (tray menu "Appearance → Font"). null = the game's font |
 | TextOffsets | {} | Text height position (HUD units, + = down). One value per font name, used only for custom fonts and not for the game's font |
 | Language | null | Language of the tray menu (the game's language codes, such as `ja_jp`, `en_us` and `de_de`; all 43 languages of ATS / ETS2). null = automatic (the game's language, or the Windows language if it is not found) |
+| SendUsageData | true | Send anonymous usage data (tray menu "Send anonymous usage data") |
 | Fps | 48 | Frame rate of the playing animation and scrolling |
 | BackgroundAlpha | -1 | Background opacity (tray menu "Appearance → Background opacity"). -1 = automatic: follows the background opacity in the game's widget options (`g_adviser_alpha` in the profile's config.cfg), 0–255 = custom |
 | GameDirs | {} | Game folders chosen by hand (tray menu "Choose folder...", e.g. `{"ATS": "E:\\Games\\American Truck Simulator"}`). Games not listed are found through Steam |
 | GamePath | (automatic) | Folder to read the fonts and graphics from (normally not needed; takes precedence over GameDirs / Steam) |
+
+## Usage data
+
+To help improve the app, it sends anonymous usage data to [TelemetryDeck](https://telemetrydeck.com/).
+This is on by default. To stop it, turn off "Send anonymous usage data" in the tray menu.
+
+Data is sent when the widget is shown in a game, only once a day for each game. It consists of:
+- The game the widget was shown in (ETS2 or ATS)
+- The date and time of sending
+- The app version
+- The Windows version
+- The CPU type (such as x64)
+- The display language of the app
+- The resolution of the main monitor
+- The region set in Windows (country or region)
+- A hash of a random ID created on your PC (used to avoid counting the same user more than once)
+
+Titles and other playback info, the app used for playback, your game profile and your Windows user name are not sent.
+If the data cannot be sent, the app keeps working as usual.
 
 ## Limitations
 
