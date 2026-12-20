@@ -43,6 +43,17 @@ jobs:
     - name: Publish Self Contained
       run: dotnet publish app/ETS2-ATS-NowPlayingHUD/ETS2-ATS-NowPlayingHUD.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:DebugSymbols=false -o ./publish-sc/ETS2-ATS-NowPlayingHUD
 
+    # 配布物に含まれるソフトウェアのライセンス表記を同梱する (.NET の分は、同梱したランタイムと同じバージョンのもの)
+    - name: Add License Notices
+      shell: pwsh
+      run: |
+        $out = "./publish-sc/ETS2-ATS-NowPlayingHUD"
+        $version = dotnet msbuild app/ETS2-ATS-NowPlayingHUD/ETS2-ATS-NowPlayingHUD.csproj -getProperty:BundledNETCoreAppPackageVersion
+        $packages = (dotnet nuget locals global-packages --list) -replace '^global-packages:\s*', ''
+        Copy-Item LICENSE "$out/LICENSE.txt" -ErrorAction Stop
+        Copy-Item THIRD-PARTY-NOTICES.txt $out -ErrorAction Stop
+        Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64/$version/THIRD-PARTY-NOTICES.TXT") "$out/DOTNET-THIRD-PARTY-NOTICES.txt" -ErrorAction Stop
+
     # ZIP にまとめる
     - name: Create Artifacts
       shell: pwsh

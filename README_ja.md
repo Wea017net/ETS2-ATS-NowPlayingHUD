@@ -262,3 +262,12 @@ Mod は、インストールするときにその PC のゲームの HUD 定義�
 - ゲームを終了した状態で、トレイメニューの「ETS2: …」/「ATS: …」→「アンインストール」を選びます。
   プラグインとそのログ、Mod を削除します。他のプラグイン・Mod には触りません。
 - トレイメニューで「Windows の起動時に開始」をオフにしてから、アプリを終了します。
+
+## 開発に参加する
+
+バグ報告、提案、翻訳の修正、Pull Request を歓迎しています。詳しくは [CONTRIBUTING_ja.md](CONTRIBUTING_ja.md) を見てください。
+
+## ライセンス
+
+このプロジェクトは [MIT License](LICENSE) のもとで公開しています。
+含まれる第三者のソフトウェアのライセンスは、[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) にまとめています。
