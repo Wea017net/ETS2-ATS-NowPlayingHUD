@@ -24,6 +24,7 @@ public sealed class Settings
     public bool ShowWhenPaused { get; set; } = true;
     public bool ShowPlayState { get; set; } = true;  // the animation while playing / the pause mark
     public string? PreferredApp { get; set; }        // app id in the Windows media display, e.g. "Chrome"; null: automatic (the playing one)
+    public bool SendUsageData { get; set; } = true;  // anonymous, see UsageData.cs
     public int Fps { get; set; } = 48;            // the radio animation runs at 48 fps
     public int BackgroundAlpha { get; set; } = -1;    // -1: follow the game (g_adviser_alpha), 0..255: fixed
     public string? GamePath { get; set; }            // auto-detected from Steam when empty

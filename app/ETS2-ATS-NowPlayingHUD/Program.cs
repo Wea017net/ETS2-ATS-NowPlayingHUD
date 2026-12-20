@@ -157,7 +157,7 @@ internal static class Program
         {
             // the tray menu as an image (the app must not be running: this starts a full tray instance)
             ApplicationConfiguration.Initialize();
-            using var ctx = new TrayContext();
+            using var ctx = new TrayContext(selfTest: true);
             ctx.RenderMenuWhenChecked(a[2], a.Length > 3 ? a[3] : null);
             Application.Run(ctx);
             return;
