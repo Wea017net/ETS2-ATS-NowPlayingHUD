@@ -47,6 +47,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _languageAuto = new();
     private readonly ToolStripMenuItem _autoStart = new();
     private readonly ToolStripMenuItem _sendUsage = new();
+    private readonly ToolStripMenuItem _gitHub = new();
     private readonly ToolStripMenuItem _about = new();
     private readonly ToolStripMenuItem _quit = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
@@ -158,6 +159,7 @@ internal sealed class TrayContext : ApplicationContext
             _cfg.Save();
             UpdateTexts();
         };
+        _gitHub.Click += (_, _) => OpenGitHub();
         _about.Click += (_, _) => { using var dlg = new AboutDialog(); dlg.ShowDialog(); };
         _quit.Click += (_, _) => ExitThread();
 
@@ -172,7 +174,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu.Items.AddRange(new ToolStripItem[]
         {
             _modSize, new ToolStripSeparator(),
-            _language, _autoStart, _sendUsage, _about, new ToolStripSeparator(),
+            _language, _autoStart, _sendUsage, _gitHub, _about, new ToolStripSeparator(),
             _quit,
         });
         _menu.Opening += (_, _) => { if (_cfg.Language == null) Strings.Select(null); ListApps(); UpdateTexts(); UpdateStatus(); CheckGames(); };
@@ -445,6 +447,13 @@ internal sealed class TrayContext : ApplicationContext
 
     private static bool SafeAutoStart() { try { return Settings.AutoStart; } catch { return false; } }
 
+    /// <summary>The project page in the default browser.</summary>
+    private static void OpenGitHub()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppInfo.GitHubUrl) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) { MessageBox.Show($"{AppInfo.GitHubUrl}\n\n{ex.Message}", AppInfo.Name); }
+    }
+
     private void SetLanguage(string? code)
     {
         _cfg.Language = code;
@@ -552,6 +561,7 @@ internal sealed class TrayContext : ApplicationContext
         _autoStart.Checked = SafeAutoStart();
         _sendUsage.Text = Strings.Get(T.SendUsageData);
         _sendUsage.Checked = _cfg.SendUsageData;
+        _gitHub.Text = Strings.Get(T.OpenGitHub);
         _about.Text = Strings.Get(T.About);
         _quit.Text = Strings.Get(T.Quit);
     }
